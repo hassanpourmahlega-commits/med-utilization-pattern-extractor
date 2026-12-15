@@ -35,7 +35,7 @@ Set the file paths and column names in `config.py`.
 If provided, the grouping file must contain these columns:
 | Column | Meaning |
 |---|---|
-| `med_name_base` | Medication name (first word of the order description) |
+| `medication_description` | Medication name or description column |
 | `Group` | Drug class |
 | `Acute or Preventive` | Value is acute, preventive or both |
 ## Follow-up settings
