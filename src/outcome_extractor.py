@@ -1,7 +1,49 @@
 import pandas as pd
 import numpy as np
 
+def extract_first_word(name):
+   return name.str.split().str[0].str.rstrip(",")
 
+
+def find_medication_changes(df, PatientID, OrderDate):
+   
+    med_per_date = (
+       df.groupby([PatientID, OrderDate])['med_name_base']
+       .apply(lambda x: frozenset(x))
+       .reset_index()
+       .rename(columns={'med_name_base': 'med_set'})
+       .sort_values([PatientID, OrderDate])
+    )
+     
+    med_per_date['prev_med_set'] = (
+       med_per_date.groupby(PatientID)['med_set'].shift(1)
+    )
+    
+    med_per_date['medication_changed'] = med_per_date.apply(
+       lambda row: False if pd.isna(row['prev_med_set']) or row['prev_med_set'] is None
+                   else row['med_set'] != row['prev_med_set'],
+       axis=1
+    )
+    
+    def get_added(row):
+       if row['prev_med_set'] is None or (isinstance(row['prev_med_set'], float)):
+           return set()
+       return set(row['med_set']) - set(row['prev_med_set'])
+    def get_removed(row):
+       if row['prev_med_set'] is None or (isinstance(row['prev_med_set'], float)):
+           return set()
+       return set(row['prev_med_set']) - set(row['med_set'])
+
+    
+    med_per_date['added_medications']   = med_per_date.apply(get_added, axis=1)
+    med_per_date['removed_medications'] = med_per_date.apply(get_removed, axis=1)
+    # Clean up display
+    med_per_date['med_set']      = med_per_date['med_set'].apply(set)
+    med_per_date['prev_med_set'] = med_per_date['prev_med_set'].apply(
+       lambda x: set(x) if isinstance(x, frozenset) else None
+    )
+    return med_per_date[[PatientID, OrderDate, 'med_set', 'prev_med_set',
+                         'medication_changed', 'added_medications', 'removed_medications']]
 def define_follow_ups (start_month, window_days, step_months):
     followup_windows = {}
     for  start_month in range(start_month,window_days,step_months):  #range(1,60,2)==> # 2, 4, 6, ... 60
