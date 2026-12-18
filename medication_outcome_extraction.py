@@ -29,11 +29,11 @@ df_medOrders ['OrderDate'] = df_medOrders[OrderDate].dt.normalize()
 df_medOrders['Year'] = df_medOrders[OrderDate].dt.year
 
 # Extract the medication's main name
-df_medOrders['med_main_name'] = extract_first_word(df_medOrders[medication_description])
+df_medOrders['med_name_base'] = extract_first_word(df_medOrders[medication_description])
 
 # Merge with grouping 
 if grouping_file:
-    df_group_mapping['med_main_name'] = extract_first_word(df_group_mapping[medication_description])
+    df_group_mapping['med_name_base'] = extract_first_word(df_group_mapping[medication_description])
     df_medOrders = df_medOrders.merge(df_group_mapping[['med_name_base',
                                                         'Group', 'Acute or Preventive']], how='left', on ='med_name_base')
 
